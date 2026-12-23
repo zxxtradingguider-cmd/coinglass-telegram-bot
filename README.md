@@ -91,7 +91,47 @@ Caveat: automations run while OpenCode is running, and the tab must stay open in
 
 ## Tuning
 
-All thresholds live in `.env` (see `.env.example`). For lower-latency candles on CoinGlass, a Startup plan unlocks `30m` intervals; set `INTERVAL=30m` accordingly.
+All thresholds live in `.env` (see `.env.example`).
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `COINGLASS_API_KEY` | — | CoinGlass v4 API key (not needed in `--mock` mode) |
+| `TELEGRAM_BOT_TOKEN` | — | Bot token from @BotFather |
+| `TELEGRAM_CHAT_ID` | — | Chat that receives the alerts |
+| `SYMBOL` | `BTC` | Coin symbol used by CoinGlass |
+| `PAIR` | `BTCUSDT` | Futures pair for price candles |
+| `EXCHANGE` | `Binance` | Exchange for price candles |
+| `EXCHANGES` | `Binance,OKX,Bybit` | Exchanges summed for liquidations |
+| `INTERVAL` | `4h` | Candle interval (Hobbyist plan minimum is `4h`) |
+| `POLL_SECONDS` | `300` | Seconds between polls in `--watch` |
+| `COOLDOWN_MINUTES` | `240` | Minimum gap between repeats of one signal |
+| `FUNDING_HIGH_PCT` | `0.03` | Funding % that flags crowded longs |
+| `FUNDING_LOW_PCT` | `-0.01` | Funding % that flags crowded shorts |
+| `LIQUIDATION_USD` | `100000000` | Liquidation total that counts as a spike |
+| `OI_CHANGE_PCT` | `3` | Open-interest move (%) worth alerting |
+| `PRICE_MOVE_PCT` | `2` | Price move (%) worth alerting |
+
+Advanced: `COINGLASS_API_BASE`, `TELEGRAM_API_BASE` (for tests/proxies) and `STATE_FILE` (where cooldowns are stored).
+
+## Architecture
+
+```
+poll loop (--watch)
+   └─ fetch 4 CoinGlass series in parallel (price, OI, funding, liquidations)
+        └─ analyze() -> signals above thresholds
+             └─ cooldown check (.state.json)
+                  └─ Telegram sendMessage
+```
+
+Failures of one endpoint don't stop the others (`Promise.allSettled`), HTTP 429/5xx are retried with backoff, and the cooldown state prevents duplicate alerts.
+
+## Troubleshooting
+
+- **`code 401/403` from CoinGlass** – the endpoint isn't included in your plan, or the key is wrong.
+- **`code 429`** – rate limited; the bot retries automatically with backoff.
+- **Interval error** – on the Hobbyist plan use `INTERVAL=4h` or longer.
+- **Telegram `400 chat not found`** – send a message to your bot first, then double-check the chat id.
+- **No signals at all** – lower the thresholds, or try `node bot.mjs --mock --dry-run --once` to confirm the pipeline.
 
 ## Test
 
