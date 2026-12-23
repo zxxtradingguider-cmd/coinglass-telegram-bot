@@ -1,5 +1,7 @@
 # CoinGlass → Telegram signal bot
 
+[![CI](https://github.com/zxxtradingguider-cmd/coinglass-telegram-bot/actions/workflows/ci.yml/badge.svg)](https://github.com/zxxtradingguider-cmd/coinglass-telegram-bot/actions/workflows/ci.yml)
+
 Watches futures market data on CoinGlass and pushes signal alerts to a Telegram chat.
 
 Zero dependencies — plain Node.js (18+), no npm install needed.
@@ -16,6 +18,15 @@ Every poll pulls four series from CoinGlass and checks them against thresholds:
 | Price move | Pair price candles | ±2% between the last two candles |
 
 Each signal is rate-limited by a cooldown (default 240 min) so the same alert doesn't spam you.
+
+### Sample alert
+
+```
+🎯 BTC · LONG idea (valid 60 min)
+Entry ~46,150 · invalidation 45,720 · targets 46,550 / 47,050
+Why: footprint signal "Trapped shorts"; spot delta green; funding neutral
+Expires 02:56 UTC · via CoinGlass · not financial advice
+```
 
 ## Setup
 
@@ -100,3 +111,7 @@ Spins up fake CoinGlass and Telegram servers and verifies the full pipeline (sig
 | `.state.json` | Cooldown state, created at runtime |
 
 > Signals are informational market alerts, not financial advice.
+
+## License
+
+MIT © 2026 zxxtradingguider-cmd
